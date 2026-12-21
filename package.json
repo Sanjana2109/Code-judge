@@ -1,0 +1,30 @@
+{
+  "name": "codejudge",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
+    "infra:up": "docker compose up -d --wait",
+    "infra:down": "docker compose down",
+    "migrate": "node --env-file=.env node_modules/node-pg-migrate/bin/node-pg-migrate.js -m migrations",
+    "migrate:new": "node-pg-migrate create -m migrations -j sql",
+    "dev:apps": "concurrently -k -n api,worker,web -c blue,magenta,green \"npm:dev -w apps/api\" \"npm:dev -w apps/worker\" \"npm:dev -w apps/web\"",
+    "dev": "npm run infra:up && npm run migrate up && npm run dev:apps",
+    "typecheck": "tsc -p tsconfig.json && tsc -p apps/web/tsconfig.json",
+    "test": "node --test \"apps/**/*.test.ts\" \"packages/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "concurrently": "^10.1.0",
+    "node-pg-migrate": "^9.0.1",
+    "typescript": "^7.1.2"
+  }
+}

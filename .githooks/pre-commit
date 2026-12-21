@@ -1,0 +1,9 @@
+#!/bin/sh
+# Every commit that changes the project must also update docs/PROGRESS.md.
+# Commits that only touch Markdown files are exempt.
+staged=$(git diff --cached --name-only)
+if echo "$staged" | grep -qv '\.md$' && ! echo "$staged" | grep -qx 'docs/PROGRESS.md'; then
+  echo "Commit blocked: add an entry to docs/PROGRESS.md and stage it." >&2
+  echo "If you made a design choice, record it in docs/DECISIONS.md too." >&2
+  exit 1
+fi

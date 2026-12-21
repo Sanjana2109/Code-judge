@@ -1,0 +1,13 @@
+{
+  "name": "@codejudge/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file=../../.env --watch src/main.ts"
+  },
+  "dependencies": {
+    "@codejudge/shared": "^0.0.0",
+    "pino": "^10.4.0"
+  }
+}
