@@ -10,11 +10,20 @@ Add a decision when it is made. If one is replaced, mark it "Replaced by #N" ins
 | 1 | TypeScript on Node.js | Built |
 | 2 | API and worker as separate processes in one repository | Built |
 | 3 | Fastify | Built |
-| 4 | PostgreSQL | Built (no tables yet) |
-| 5 | SQL migrations, no ORM | Built (tooling only) |
+| 4 | PostgreSQL | Built |
+| 5 | SQL migrations, no ORM | Built |
 | 6 | Redis Streams for the queue | Planned, phase 3 |
 | 7 | Separate liveness and readiness checks | Built |
 | 8 | Docker Compose for databases only | Built |
+| 9 | Constraints in the database as well as validation in the API | Built |
+| 10 | UUIDv7 for IDs | Built |
+| 11 | Separate `status` and `verdict` columns | Built |
+| 12 | Cascade or restrict, chosen per relationship | Built |
+| 13 | Sessions in Postgres, not JWTs | Built |
+| 14 | Argon2id for passwords | Built |
+| 15 | 404 for other users' submissions | Built |
+| 16 | Programs use stdin and stdout | Built (test format only) |
+| 17 | Tests run against real Postgres | Built |
 
 ## 1. TypeScript on Node.js
 
@@ -107,3 +116,105 @@ Add a decision when it is made. If one is replaced, mark it "Replaced by #N" ins
 
 > **Q: Is a Docker container a security boundary?**
 > Only a partial one, because containers share the host's kernel. That is why running untrusted code needs strict limits in phase 2, and later a stronger layer such as gVisor.
+
+## 9. Constraints in the database as well as validation in the API
+
+**Why:** API validation gives users clear messages. Database constraints are the guarantee, because they hold for every writer: the API, workers, scripts and manual fixes.
+
+**Alternatives:** Validating only in the API is less work, but one bug or race can store bad data.
+
+**Cost:** Some rules exist in two places and must be changed together, such as the list of languages.
+
+> **Q: Why not check whether the email exists before inserting?**
+> Two requests can both check, both see nothing, and both insert. I insert directly and turn the unique violation into a 409. A test sends two sign-ups at the same time to check this.
+
+## 10. UUIDv7 for IDs
+
+**Why:** Sequential IDs let people guess other IDs and estimate traffic. UUIDv7 begins with a timestamp, so new rows go near the end of the index, unlike random UUIDv4. Postgres 18 generates them itself.
+
+**Alternatives:** `bigint` is smaller (8 bytes, not 16) and easier to read. UUIDv4 reveals nothing, but inserts land all over the index.
+
+**Cost:** Larger keys, and the ID reveals when the row was created.
+
+> **Q: Does an unguessable ID make a submission private?**
+> No. IDs leak through links and logs. The query also checks the owner.
+
+## 11. Separate `status` and `verdict` columns
+
+**Why:** They answer different questions. Status is where the job is (`QUEUED`, `RUNNING`, `DONE`), and verdict is how the code did. A constraint requires a verdict exactly when the status is `DONE`.
+
+**Alternatives:** One column needs no such rule, but every "is it finished?" check must list all the verdicts.
+
+**Cost:** Two columns that must agree, which is why the constraint exists.
+
+> **Q: What does NULL mean in `runtime_ms`?**
+> Not measured: the submission is waiting, or the code never ran. Zero would wrongly mean it ran instantly.
+
+## 12. Cascade or restrict, chosen per relationship
+
+**Why:** Test cases are part of a problem, so deleting the problem deletes them. Submissions are users' history, so a problem that has any can't be deleted. Deleting a user removes their sessions and submissions.
+
+**Alternatives:** Soft deletion (`deleted_at`) keeps everything, but every query must remember to filter it.
+
+**Cost:** Retiring a used problem will need an "archived" flag.
+
+> **Q: How did you choose the submissions index?**
+> From the query: one user's submissions to one problem, newest first. The index is `(user_id, problem_id, created_at DESC)`: the equality columns first, then the sort column. Postgres reads the rows already in order. I confirmed with `EXPLAIN` on 60,000 rows that it uses this index without a sort.
+
+## 13. Sessions in Postgres, not JWTs
+
+**Why:** Logging out must really end the session, which only means deleting a row. The browser holds a random token in an `HttpOnly`, `SameSite=Lax` cookie. The database holds only its SHA-256 hash, so a leaked table can't be used to log in.
+
+**Alternatives:** A JWT needs no database lookup, but it stays valid until it expires unless you keep a blocklist, which is a lookup again. Redis sessions are faster, but are lost if Redis loses data.
+
+**Cost:** One indexed query for each logged-in request.
+
+> **Q: Doesn't this stop the API from scaling?**
+> No. The API processes keep no session state, so any of them can serve any request. If the lookup became a bottleneck, I would cache it in Redis.
+
+> **Q: Why hash tokens with SHA-256 but passwords with Argon2?**
+> People choose guessable passwords, so guessing must be slow. A 256-bit random token can't be guessed, so a fast hash is enough.
+
+## 14. Argon2id for passwords
+
+**Why:** It is deliberately slow and uses a lot of memory, which makes large-scale guessing on GPUs expensive. The settings follow the OWASP minimum: 19 MiB and 2 passes. Each hash contains its own random salt.
+
+**Alternatives:** bcrypt is proven but uses little memory and ignores input past 72 bytes. scrypt is built into Node and is also a reasonable choice.
+
+**Cost:** Every login uses real CPU and memory, so login needs a rate limit. **That is planned for phase 4 and must exist before deployment.**
+
+> **Q: Can an attacker find out who has an account?**
+> Login gives the same message either way, and checks a dummy hash for unknown emails so the timing is similar. Sign-up does reveal it, by saying the email is taken. Fixing that needs email verification, which I left out.
+
+## 15. 404 for other users' submissions
+
+**Why:** A 403 would confirm that the submission exists. The owner check is part of the SQL (`WHERE id = $1 AND user_id = $2`), so there is no separate step to forget.
+
+**Alternatives:** 403 is more descriptive and fine when existence isn't sensitive.
+
+**Cost:** Slightly harder to debug.
+
+> **Q: What is this kind of bug called?**
+> Broken object-level authorization, or IDOR: the server checks that you are logged in, but not that the object is yours.
+
+## 16. Programs use stdin and stdout
+
+**Why:** Every language can read input and print output, so one judge works for all of them. Adding a language means adding a way to run it, not a new test format.
+
+**Alternatives:** LeetCode asks for a function. That is nicer for users, but needs generated wrapper code for each problem and language.
+
+**Cost:** Users write their own input parsing.
+
+> **Q: How will you compare outputs?**
+> We decide in phase 2. The likely rule is to ignore trailing whitespace. Problems with several valid answers would need a custom checker, so the current problems each have exactly one.
+
+## 17. Tests run against real Postgres
+
+**Why:** Much of the correctness is in constraints, races and SQL, which a mock would not test. Each run creates a temporary database, applies the real migrations, and deletes it afterwards.
+
+**Alternatives:** Mocks are faster and need no database, but would pass even if the SQL were wrong.
+
+**Cost:** `npm test` needs the containers running.
+
+> **Q: How do you know tests can't damage real data?**
+> They create a database with a random name and only ever drop that one.

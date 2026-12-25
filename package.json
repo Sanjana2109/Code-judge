@@ -18,7 +18,8 @@
     "dev:apps": "concurrently -k -n api,worker,web -c blue,magenta,green \"npm:dev -w apps/api\" \"npm:dev -w apps/worker\" \"npm:dev -w apps/web\"",
     "dev": "npm run infra:up && npm run migrate up && npm run dev:apps",
     "typecheck": "tsc -p tsconfig.json && tsc -p apps/web/tsconfig.json",
-    "test": "node --test \"apps/**/*.test.ts\" \"packages/**/*.test.ts\""
+    "test": "node --env-file=.env --test \"apps/**/*.test.ts\" \"packages/**/*.test.ts\"",
+    "seed": "node --env-file=.env apps/api/src/seed/main.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

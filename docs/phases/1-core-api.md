@@ -2,6 +2,8 @@
 
 **Goal:** a logged-in user can read a problem and submit code, which is saved as `QUEUED`. Nothing runs the code yet.
 
+**Status:** done. The answers to the design questions are decisions 9 to 14 in [DECISIONS.md](../DECISIONS.md).
+
 ## Steps
 
 1. **Schema** (start here)
@@ -79,9 +81,9 @@ Every one of these should be refused by the database:
 
 ## Done when
 
-- [ ] The migration runs up, down and up again
-- [ ] The database refuses all four bad inserts
-- [ ] A logged-out request can't create a submission
-- [ ] A user can't read another user's submission
-- [ ] No API response contains a hidden test case or a password hash
-- [ ] A valid submission is saved as `QUEUED`
+- [x] The migration runs up, down and up again
+- [x] The database refuses all four bad inserts
+- [x] A logged-out request can't create a submission
+- [x] A user can't read another user's submission
+- [x] No API response contains a hidden test case or a password hash
+- [x] A valid submission is saved as `QUEUED`

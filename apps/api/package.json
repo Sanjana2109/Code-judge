@@ -8,6 +8,9 @@
   },
   "dependencies": {
     "@codejudge/shared": "^0.0.0",
-    "fastify": "^5.12.10"
+    "@fastify/cookie": "^11.1.6",
+    "@node-rs/argon2": "^2.2.2",
+    "fastify": "^5.12.10",
+    "zod": "^4.6.7"
   }
 }

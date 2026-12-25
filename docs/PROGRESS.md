@@ -7,7 +7,7 @@ Every commit that changes the project adds an entry here, newest first. The pre-
 ## Phases
 
 - [x] 0. Setup
-- [ ] 1. Core API: login, problems, submissions. See the [brief](phases/1-core-api.md).
+- [x] 1. Core API: login, problems, submissions. See the [brief](phases/1-core-api.md).
 - [ ] 2. Sandbox: run Python with strict limits
 - [ ] 3. Queue and workers
 - [ ] 4. Product: editor, live results, C++
@@ -16,6 +16,31 @@ Every commit that changes the project adds an entry here, newest first. The pre-
 - [ ] 7. Deployment
 
 ## Log
+
+### 2026-12-21: Core API
+
+**Changed**
+- Tables: users, problems, test cases, submissions and sessions.
+- Sign-up, login, logout and "who am I".
+- Reading problems, and creating and reading submissions.
+- Three seeded problems (`npm run seed`).
+- `npm test` now includes tests against a temporary Postgres database, so the containers must be running.
+
+**Concepts**
+- A constraint stops a race that "check, then insert" can't.
+- Column order in an index follows the query: equality columns first, then the sort.
+- Being logged in and being allowed to see an object are separate checks.
+- Passwords need a slow hash. Random tokens don't.
+
+**Checked**
+- Type checks and all 17 tests pass.
+- Migrations ran up, down and up again on the development database.
+- The full flow worked over HTTP, from sign-up to a saved `QUEUED` submission.
+- Seeded answers match brute-force solutions.
+
+**Known gaps**
+- No rate limit on login and sign-up until phase 4. Do not deploy before then.
+- Submissions stay `QUEUED`: nothing runs them until phases 2 and 3.
 
 ### 2026-12-21: Project skeleton
 

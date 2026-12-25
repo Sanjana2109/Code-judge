@@ -7,6 +7,8 @@ const db = createDb(config.DATABASE_URL, onError);
 const redis = createRedis(config.REDIS_URL, onError);
 
 const app = buildApp({
+  db,
+  cookieSecure: config.COOKIE_SECURE,
   logLevel: config.LOG_LEVEL,
   checks: { postgres: () => db.query('SELECT 1'), redis: () => redis.ping() },
 });

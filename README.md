@@ -1,7 +1,7 @@
 # CodeJudge
 
 An online judge, in the style of LeetCode, built to explore safe code execution, job queues and worker scaling.
-**Status:** phase 0 (project setup). See [progress](docs/PROGRESS.md) and [design decisions](docs/DECISIONS.md).
+**Status:** phase 1 (core API) is done. Submitted code is saved but not run yet. See [progress](docs/PROGRESS.md) and [design decisions](docs/DECISIONS.md).
 
 ## One-time setup (Ubuntu)
 
@@ -20,6 +20,7 @@ git init -b main                    # only if this is not a repository yet
 nvm install                         # reads .nvmrc
 npm ci                              # also turns on the commit hook
 cp -n .env.example .env
+npm run infra:up && npm run migrate up && npm run seed
 ```
 
 ## Run
@@ -32,10 +33,21 @@ Open http://127.0.0.1:5173. Press Ctrl+C to stop the apps, and use `npm run infr
 
 | Command | Purpose |
 |---|---|
-| `npm test` | Unit tests |
+| `npm test` | All tests (needs the databases running) |
+| `npm run seed` | Add or refresh the sample problems |
 | `npm run typecheck` | Type checks |
 | `npm run migrate:new -- <name>` | Create a SQL migration |
 | `npm run migrate up` | Apply migrations |
+
+## API
+
+| Request | Login needed | Purpose |
+|---|---|---|
+| `POST /api/auth/signup`, `/login`, `/logout` | No | Manage the session cookie |
+| `GET /api/auth/me` | Yes | Current user |
+| `GET /api/problems`, `/api/problems/:slug` | No | List and read problems |
+| `POST /api/submissions` | Yes | Submit code |
+| `GET /api/submissions/:id` | Yes | Read your own submission |
 
 ## Layout
 
