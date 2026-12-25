@@ -16,10 +16,13 @@
     "migrate": "node --env-file=.env node_modules/node-pg-migrate/bin/node-pg-migrate.js -m migrations",
     "migrate:new": "node-pg-migrate create -m migrations -j sql",
     "dev:apps": "concurrently -k -n api,worker,web -c blue,magenta,green \"npm:dev -w apps/api\" \"npm:dev -w apps/worker\" \"npm:dev -w apps/web\"",
-    "dev": "npm run infra:up && npm run migrate up && npm run dev:apps",
+    "dev": "npm run infra:up && npm run sandbox:build && npm run migrate up && npm run dev:apps",
     "typecheck": "tsc -p tsconfig.json && tsc -p apps/web/tsconfig.json",
     "test": "node --env-file=.env --test \"apps/**/*.test.ts\" \"packages/**/*.test.ts\"",
-    "seed": "node --env-file=.env apps/api/src/seed/main.ts"
+    "seed": "node --env-file=.env packages/problems/src/main.ts",
+    "sandbox:build": "docker build -q -t codejudge-sandbox-python sandbox/python",
+    "judge": "node --env-file=.env apps/worker/src/judge-cli.ts",
+    "pretest": "npm run -s sandbox:build"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

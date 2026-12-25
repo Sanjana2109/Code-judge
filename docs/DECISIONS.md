@@ -24,6 +24,11 @@ Add a decision when it is made. If one is replaced, mark it "Replaced by #N" ins
 | 15 | 404 for other users' submissions | Built |
 | 16 | Programs use stdin and stdout | Built (test format only) |
 | 17 | Tests run against real Postgres | Built |
+| 18 | Docker containers for the sandbox, gVisor later | Docker built, gVisor planned |
+| 19 | One container per submission | Built |
+| 20 | A trusted runner inside the container, judging outside | Built |
+| 21 | CPU time for the limit, wall time as a backstop | Built |
+| 22 | Comparing output after trimming trailing whitespace | Built |
 
 ## 1. TypeScript on Node.js
 
@@ -218,3 +223,61 @@ Add a decision when it is made. If one is replaced, mark it "Replaced by #N" ins
 
 > **Q: How do you know tests can't damage real data?**
 > They create a database with a random name and only ever drop that one.
+
+## 18. Docker containers for the sandbox, gVisor later
+
+**Why:** Containers combine the Linux features a judge needs: namespaces hide other processes and the network, cgroups limit memory, CPU and process count, and seccomp blocks dangerous system calls. Docker sets these up with flags, so every defence is visible in one list.
+
+**Alternatives:**
+- **nsjail or isolate**, used by real judges, are lighter and faster to start, but less familiar and harder to set up on a laptop.
+- **gVisor** gives each container its own kernel in user space, so a kernel bug is not enough to escape. It runs as a Docker runtime, so adding it later is a flag (`--runtime runsc`).
+- **Firecracker microVMs** give the strongest isolation, but are much more complex to run.
+
+**Cost:** Containers share the host's kernel, and each start costs about 280 ms (measured).
+
+> **Q: Is Docker secure enough for untrusted code?**
+> Not on its own. Configured carefully, it stops the usual attacks, and each one has a test. A kernel vulnerability would still bypass it, which is why I plan gVisor and a separate machine for workers.
+
+## 19. One container per submission
+
+**Why:** Starting a container costs about 280 ms. Two Sum has 5 tests, so one container per test would add over a second. One container per submission judged it in 621 to 682 ms.
+
+**Alternatives:** A container per test isolates tests from each other, but all the tests run the same user's code, so there is nothing to protect. A pool of always-running containers would be faster still, but code could leave changes behind for the next user.
+
+**Cost:** The runner must reset the container between tests: it deletes `/tmp` and kills every leftover process. A test checks this.
+
+> **Q: How would you make judging faster?**
+> Measure first. The biggest cost is starting the container, so options include a pre-started container per submission or a lighter sandbox like nsjail. A pool shared between users would also need a full reset between them.
+
+## 20. A trusted runner inside the container, judging outside
+
+**Why:** Limits are measured best from inside: the runner reads the exact CPU time and peak memory from the kernel and knows whether the kernel killed the process for using too much memory. Judging happens outside, so the expected outputs never enter the container.
+
+**Alternatives:** Measuring from the worker would include the container's start-up time. Judging inside would expose the answers.
+
+**Cost:** The runner is code we must keep correct. The user's code runs as the same user as the runner, so it could write fake result lines, but that gains nothing.
+
+> **Q: Can the code kill the runner?**
+> No. The runner is process 1 in the container, and Linux ignores signals sent to it from inside the container unless it chooses to handle them. A test tries it.
+
+## 21. CPU time for the limit, wall time as a backstop
+
+**Why:** CPU time measures only the code's own work, so a busy machine doesn't cause false time-limit failures. Waiting uses no CPU, so a wall-clock limit of twice the time limit plus 0.5 s catches `sleep` and waiting for input.
+
+**Alternatives:** Wall time alone is simpler, but varies with machine load.
+
+**Cost:** Reported times include Python's start-up, about 30 ms. Limits must be set generously for slow languages.
+
+> **Q: Your judge runs several submissions at once. Could they slow each other down?**
+> Each container is limited to one CPU, and the limit is on CPU time, not elapsed time. Running too many at once still adds noise, so phase 5 limits how many each worker runs.
+
+## 22. Comparing output after trimming trailing whitespace
+
+**Why:** Users shouldn't fail for a missing final newline, Windows line endings, or spaces at the end of a line. Everything else must match exactly.
+
+**Alternatives:** Comparing tokens would also ignore spacing within lines. A custom checker per problem would allow several valid answers.
+
+**Cost:** A problem with several correct answers needs a checker. The current problems each have exactly one answer.
+
+> **Q: How do you know the test data is right?**
+> Each problem has a trusted reference solution, and a test runs it in the sandbox against every case. I also checked the expected outputs with brute-force solutions.

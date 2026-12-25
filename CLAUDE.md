@@ -8,4 +8,5 @@ A learning and interview-preparation project. The owner is here to understand th
 - Never record a result or number that was not measured.
 - Write plain SQL migrations, and use parameterised queries.
 - Backend TypeScript runs directly in Node: use `.ts` import extensions, and no enums or parameter properties.
-- Before committing, run `npm run typecheck` and `npm test`.
+- Before committing, run `npm run typecheck` and `npm test`. Tests need Docker and the database containers running.
+- Any change to the sandbox needs a test that attacks it. See `docs/phases/2-sandbox.md`.

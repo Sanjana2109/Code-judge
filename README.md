@@ -1,7 +1,7 @@
 # CodeJudge
 
 An online judge, in the style of LeetCode, built to explore safe code execution, job queues and worker scaling.
-**Status:** phase 1 (core API) is done. Submitted code is saved but not run yet. See [progress](docs/PROGRESS.md) and [design decisions](docs/DECISIONS.md).
+**Status:** phase 2 (sandbox) is done. Code can be judged safely, but submissions are not judged automatically yet. See [progress](docs/PROGRESS.md) and [design decisions](docs/DECISIONS.md).
 
 ## One-time setup (Ubuntu)
 
@@ -33,8 +33,10 @@ Open http://127.0.0.1:5173. Press Ctrl+C to stop the apps, and use `npm run infr
 
 | Command | Purpose |
 |---|---|
-| `npm test` | All tests (needs the databases running) |
+| `npm test` | All tests (needs Docker and the databases running) |
 | `npm run seed` | Add or refresh the sample problems |
+| `npm run judge -- two-sum file.py` | Judge a file in the sandbox |
+| `npm run sandbox:build` | Rebuild the sandbox image |
 | `npm run typecheck` | Type checks |
 | `npm run migrate:new -- <name>` | Create a SQL migration |
 | `npm run migrate up` | Apply migrations |
@@ -54,7 +56,9 @@ Open http://127.0.0.1:5173. Press Ctrl+C to stop the apps, and use `npm run infr
 | Folder | Contents |
 |---|---|
 | `apps/api` | HTTP API (Fastify) |
-| `apps/worker` | Will run submitted code |
+| `apps/worker` | Judges code in the sandbox |
 | `apps/web` | React frontend |
+| `packages/problems` | Sample problems, tests and reference solutions |
+| `sandbox/python` | The sandbox image and its runner |
 | `packages/shared` | Config, database and Redis connections, health checks |
 | `migrations` | SQL schema changes |

@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import type { Db } from '@codejudge/shared';
 import { buildApp } from './app.ts';
-import { problems } from './seed/problems.ts';
-import { seed } from './seed/seed.ts';
+import { problems, seed } from '@codejudge/problems';
 import { createTestDb } from './test-db.ts';
 
 let db: Db;

@@ -8,7 +8,7 @@ Every commit that changes the project adds an entry here, newest first. The pre-
 
 - [x] 0. Setup
 - [x] 1. Core API: login, problems, submissions. See the [brief](phases/1-core-api.md).
-- [ ] 2. Sandbox: run Python with strict limits
+- [x] 2. Sandbox: run Python with strict limits. See the [brief](phases/2-sandbox.md).
 - [ ] 3. Queue and workers
 - [ ] 4. Product: editor, live results, C++
 - [ ] 5. Scaling and metrics
@@ -16,6 +16,30 @@ Every commit that changes the project adds an entry here, newest first. The pre-
 - [ ] 7. Deployment
 
 ## Log
+
+### 2026-12-25: Sandbox
+
+**Changed**
+- A locked-down Python container, a trusted runner inside it, and a judge that gives verdicts.
+- Problems and their reference solutions moved to `packages/problems`, shared by the API and the worker.
+- `npm run judge -- <problem> <file.py>` judges a file against a problem's tests.
+- `npm test` builds the sandbox image first and needs Docker.
+
+**Concepts**
+- Namespaces isolate what a process can see, and cgroups limit what it can use.
+- Process 1 in a container can't be killed from inside it.
+- CPU time and wall-clock time measure different things.
+- Containers share the host's kernel, unlike virtual machines.
+
+**Checked**
+- Type checks and all 45 tests pass, including 16 attacks on real containers.
+- The memory test's out-of-memory kill stayed inside the sandbox container's own cgroup, according to the kernel log.
+- No sandbox containers are left after the tests.
+- Measured: 270 to 306 ms to start a container, and 621 to 682 ms to judge Two Sum.
+
+**Known gaps**
+- No gVisor yet, so a kernel bug could allow an escape.
+- Submissions are not judged automatically until phase 3.
 
 ### 2026-12-21: Core API
 
